@@ -4,7 +4,8 @@ Bộ điều khiển quạt cho card AMD Instinct **MI50 / Radeon Pro VII** có 
 được nối vào **header 4-pin trên mainboard** (kiểu mod card Trung Quốc phổ biến).
 
 Chỉ dùng hwmon của kernel — không cần driver SuperIO của hãng. Bản Windows 10/11
-(`Mi50FanWin`, C#/.NET, LibreHardwareMonitor) nằm trong [`windows/`](windows/).
+(`Mi50FanWin`, C#/.NET, LibreHardwareMonitor) nằm trong [`windows/`](windows/) —
+tải bản chạy ngay: [`Mi50FanWin-win-x64.zip`](https://github.com/science00000/fan_gpu_oem/releases/download/v1.1.0/Mi50FanWin-win-x64.zip).
 
 ## Chức năng
 

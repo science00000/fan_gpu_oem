@@ -1,29 +1,23 @@
-# Mi50FanWin — Windows 10/11 version
+# Mi50FanWin — bản Windows 10/11
 
-Same behavior as the Linux `mi50fan`: controls the **motherboard 4-pin header**
-the MI50 / Radeon Pro VII mod-card cooler fan is plugged into, with the same
-auto-detect (PWM sweep → tach response → highest RPM = GPU blower) and the same
-curve — **hard cap 75 % below 70 °C**, up to 100 % above 70 °C.
+Hoạt động giống `mi50fan` trên Linux: điều khiển **header 4-pin trên mainboard**
+nơi quạt tản của card mod MI50 / Radeon Pro VII đang cắm, cùng cơ chế tự nhận diện
+(quét PWM → tach phản hồi → RPM cao nhất = quạt GPU) và cùng đường cong —
+**chặn cứng 75 % khi dưới 70 °C**, trên 70 °C được tới 100 %.
 
-Built on [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
-(Nuvoton/IT87xx SuperIO + AMD/NVIDIA GPU sensors). C# / .NET 8, self-contained
-single-file exe — no runtime install needed.
+Xây trên [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
+(Nuvoton/IT87xx SuperIO + cảm biến GPU AMD/NVIDIA). C# / .NET 8, exe single-file
+self-contained — không cần cài runtime.
 
-## Use
+## Sử dụng
 
-1. `Mi50FanWin.exe --detect` — list the board's fan headers and show which ones
-   respond to PWM (safe: only revs fans for ~6 s each).
-2. `Mi50FanWin.exe --temp` — print GPU temperature 5 times (sensor check).
-3. `Mi50FanWin.exe` — run the controller (prints `gpu=..C -> ..% fan=..RPM` every 2 s).
-3b. `Mi50FanWin.exe --gui` — small always-on-top monitor: live GPU temp,
-    fan %, RPM and the curve with a marker at the current point. The minimize
-    button hides it to the **system tray** (double-click tray icon to restore;
-    right-click for Open/Exit). On Windows 11 the icon may start hidden in the
-    tray overflow (`^`) — drag it out or enable it in Settings > Tray icons.
-4. `install_task.bat` — install as a scheduled task that starts at logon with
-   administrator rights (needs Ring0 driver for SuperIO access).
+1. `Mi50FanWin.exe --detect` — liệt kê các header quạt của mainboard và chỉ ra header nào phản hồi PWM (an toàn: mỗi quạt chỉ quay thử ~6 s).
+2. `Mi50FanWin.exe --temp` — in nhiệt GPU 5 lần (kiểm tra cảm biến).
+3. `Mi50FanWin.exe` — chạy bộ điều khiển (in `gpu=..C -> ..% fan=..RPM` mỗi 2 s).
+3b. `Mi50FanWin.exe --gui` — cửa sổ monitor nhỏ luôn trên cùng: nhiệt GPU, % quạt, RPM và đường cong với điểm đánh dấu tại mức hiện tại. Nút minimize ẩn xuống **khay hệ thống** (double-click icon khay để mở lại; chuột phải để Open/Exit). Trên Windows 11 icon có thể nằm trong khay phụ (`^`) — kéo ra hoặc bật trong Settings > Tray icons.
+4. `install_task.bat` — cài thành scheduled task chạy khi đăng nhập với quyền administrator (cần driver Ring0 để truy cập SuperIO).
 
-**Must run as Administrator**, otherwise the SuperIO chip can't be accessed.
+**Bắt buộc chạy với quyền Administrator**, không thì không truy cập được chip SuperIO.
 
 ## Build
 
@@ -33,11 +27,14 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 Output: `bin/Release/net8.0/win-x64/publish/Mi50FanWin.exe` (~70 MB).
 
-## Notes
+## Tải bản dựng sẵn
 
-- Verified on ASUS ProArt B650 (GPU temp read + board enumeration). SuperIO fan
-  control requires the board's hardware monitor to be exposed by
-  LibreHardwareMonitor — HUANANZHI X99 boards (NCT6779) are supported; some
-  newer boards hide fans until "SuperIO monitoring" is enabled in BIOS.
-- If nothing responds to the sweep, check the 4-pin wiring and BIOS fan control
-  mode (PWM, not DC) for that header.
+[`Mi50FanWin-win-x64.zip`](https://github.com/science00000/fan_gpu_oem/releases/download/v1.1.0/Mi50FanWin-win-x64.zip)
+— gồm `Mi50FanWin.exe` (single-file, self-contained), driver `Mi50FanWin.sys`,
+`install_task.bat` và README này. Giải nén rồi chạy `Mi50FanWin.exe --gui` hoặc
+`install_task.bat` (double-click, UAC sẽ hỏi quyền).
+
+## Lưu ý
+
+- Đã kiểm chứng trên ASUS ProArt B650 (đọc được nhiệt GPU + liệt kê được thiết bị mainboard). Điều khiển quạt SuperIO cần hardware monitor của mainboard được LibreHardwareMonitor lộ ra — board HUANANZHI X99 (NCT6779) hỗ trợ được; một số board mới ẩn quạt cho tới khi bật "SuperIO monitoring" trong BIOS.
+- Nếu quét mà không header nào phản hồi, kiểm tra lại dây 4-pin và chế độ điều khiển quạt trong BIOS (PWM, không phải DC) cho header đó.
