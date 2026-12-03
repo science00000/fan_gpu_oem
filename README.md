@@ -1,17 +1,18 @@
-# mi50fan — GPU header fan control (Linux + Windows)
+# mi50fan — điều khiển quạt GPU qua header trên mainboard (Linux + Windows)
 
-Linux fan controller for AMD Instinct **MI50 / Radeon Pro VII** cards whose cooler
-fan is wired to a **motherboard 4-pin header** (the common Chinese mod-card setup).
+Bộ điều khiển quạt cho card AMD Instinct **MI50 / Radeon Pro VII** có quạt tản nhiệt
+được nối vào **header 4-pin trên mainboard** (kiểu mod card Trung Quốc phổ biến).
 
-Port of the concept from [kingbone2006/MI50-Fan-Control](https://github.com/kingbone2006/MI50-Fan-Control) (Windows) to Linux, using only kernel hwmon — no SuperIO vendor drivers needed. A Windows 10/11 version (`Mi50FanWin`, C#/.NET, LibreHardwareMonitor) lives in [`windows/`](windows/).
+Chỉ dùng hwmon của kernel — không cần driver SuperIO của hãng. Bản Windows 10/11
+(`Mi50FanWin`, C#/.NET, LibreHardwareMonitor) nằm trong [`windows/`](windows/).
 
-## What it does
+## Chức năng
 
-1. **Auto-detects the SuperIO chip** (Nuvoton NCT6779D etc. via `nct6775` kernel module) and the GPU amdgpu hwmon by *name* (hwmon numbers change across boots).
-2. **Detects which fan header the GPU fan is plugged into**: sweeps each PWM header 20% → 100% and keeps headers whose tach responds; the highest-RPM header is taken as the GPU blower. (Validated on HUANANZHI X99-BD4 by stop-the-fan / watch-GPU-temperature correlation: +6 °C in 90 s on the right header.)
-3. **Curve control** from GPU core + HBM + hotspot temperatures, with smoothing and hysteresis (no revving):
+1. **Tự nhận diện chip SuperIO** (Nuvoton NCT6779D và tương tự, qua module kernel `nct6775`) cùng hwmon của GPU amdgpu theo *tên* (số hwmon đổi sau mỗi lần reboot).
+2. **Nhận diện quạt GPU đang cắm ở header nào**: quét PWM từng header 20% → 100% và giữ lại các header có tach báo lại; header cho RPM cao nhất được coi là quạt của GPU. (Đã kiểm chứng trên HUANANZHI X99-BD4 bằng cách dừng quạt / theo dõi nhiệt GPU: đúng header thì nhiệt tăng +6 °C trong 90 s.)
+3. **Điều khiển theo đường cong** dựa trên nhiệt GPU core + HBM + hotspot, có làm mượt và hysteresis (không bị revving):
 
-   | GPU temp °C | fan % |
+   | Nhiệt GPU °C | Quạt % |
    |---|---|
    | 0 | 15 |
    | 40 | 20 |
@@ -22,52 +23,52 @@ Port of the concept from [kingbone2006/MI50-Fan-Control](https://github.com/king
    | 75 | 88 |
    | 82+ | 100 |
 
-   Hard rule: **below 70 °C the fan never exceeds 75 %**; above 70 °C full authority up to 100 %.
+   Quy tắc cứng: **dưới 70 °C quạt không bao giờ vượt 75 %**; trên 70 °C được toàn quyền tới 100 %.
 
-## Install
+## Cài đặt
 
 ```bash
 sudo mkdir -p /opt/mi50fan
 sudo cp mi50fan.py /opt/mi50fan/mi50fan.py
-echo nct6775 | sudo tee /etc/modules-load.d/mi50fan.conf   # SuperIO module at boot
+echo nct6775 | sudo tee /etc/modules-load.d/mi50fan.conf   # nạp module SuperIO khi boot
 sudo cp mi50fan.service /etc/systemd/system/mi50fan.service
 sudo systemctl enable --now mi50fan
 ```
 
-Run once in the foreground to see detection results:
+Chạy thử một lần ở foreground để xem kết quả nhận diện:
 
 ```bash
 sudo python3 /opt/mi50fan/mi50fan.py
 # managing header pwm1 in /sys/class/hwmon/hwmon0; headers seen: [('1', 1004, 4770)]
 ```
 
-## Viewing status — `fanstatus`
+## Xem trạng thái — `fanstatus`
 
-The controller runs as a service, so running `sudo python3 /opt/mi50fan/mi50fan.py`
-by hand prints **`another instance running`** (single-instance lock) — that is
-normal, the service is already doing the job. To just *look* at it:
+Bộ điều khiển chạy dưới dạng service, nên chạy tay `sudo python3 /opt/mi50fan/mi50fan.py`
+sẽ in ra **`another instance running`** (khoá single-instance) — bình thường, service
+đang làm việc rồi. Muốn *xem* thôi:
 
 ```bash
 sudo cp fanstatus.sh /usr/local/bin/fanstatus && sudo chmod +x /usr/local/bin/fanstatus
 fanstatus
 # service: active
 # gpu: 48C hotspot 49C 21W
-# hdr1: 0%  1102 RPM      <- GPU blower header
+# hdr1: 0%  1102 RPM      <- header quạt GPU
 # hdr2: 0%  1216 RPM
 ```
 
-More detail when needed:
+Chi tiết hơn khi cần:
 
 ```bash
-journalctl -u mi50fan --no-pager | tail -20   # service log
-systemctl status mi50fan                      # alive?
-sudo systemctl stop mi50fan && sudo python3 /opt/mi50fan/mi50fan.py   # manual foreground test
-sudo systemctl start mi50fan                  # hand control back
+journalctl -u mi50fan --no-pager | tail -20   # log service
+systemctl status mi50fan                      # còn sống?
+sudo systemctl stop mi50fan && sudo python3 /opt/mi50fan/mi50fan.py   # test thủ công ở foreground
+sudo systemctl start mi50fan                  # trả quyền điều khiển lại cho service
 ```
 
-## Notes
+## Lưu ý
 
-- The card-side `fan1_input` on these mod cards is a **phantom constant** (~4950) when the fan is on the motherboard header — ignore it; use the header tach.
-- PWM writes are raw 0–255; the curve works in %.
-- Tested on Ubuntu 22.04.5 / kernel 6.8, HUANANZHI X99-BD4 (NCT6779D), MI50 16G crossflashed to Radeon Pro VII VBIOS. Idle result: fan 780 RPM @ 38 °C (was 4800 RPM constant).
-- MIT-style, same spirit as the upstream Windows project it is inspired by.
+- `fan1_input` phía card trên các card mod này là **hằng số ảo** (~4950) khi quạt nằm trên header mainboard — bỏ qua nó; dùng tach của header.
+- Ghi PWM là giá trị thô 0–255; đường cong tính theo %.
+- Đã test trên Ubuntu 22.04.5 / kernel 6.8, HUANANZHI X99-BD4 (NCT6779D), MI50 16G crossflash sang VBIOS Radeon Pro VII. Kết quả khi idle: quạt 780 RPM ở 38 °C (trước đó là 4800 RPM cố định).
+- Giấy phép kiểu MIT, cùng tinh thần với bản Windows mà dự án này lấy cảm hứng.
